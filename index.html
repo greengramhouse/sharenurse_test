@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>พยาบาลเกื้อการุณย์</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+</head>
+<body>
+    <h1>ระบบส่งผลทดสอบ</h1>
+    <p id="status">กำลังเตรียมข้อความเพื่อส่ง...</p>
+
+    <script>
+        // Initialize LIFF
+        async function initializeLiff() {
+            try {
+                await liff.init({ liffId: '2006372130-0ZMJ1bQE' }); // Replace 'YOUR_LIFF_ID' with your LIFF ID
+                console.log('LIFF initialized');
+
+                // ตรวจสอบว่าอยู่ใน LINE Client หรือไม่
+                // if (!liff.isInClient()) {
+                //     console.log('Not in LINE Client');
+                //     document.getElementById('status').innerText = 'Please open this link in LINE App.';
+                //     return;
+                // }
+
+                // ตรวจสอบว่าเข้าสู่ระบบแล้วหรือยัง
+                if (!liff.isLoggedIn()) {
+                    console.log('Not logged in. Redirecting to login...');
+                    liff.login(); // Redirect to LINE login
+                    return;
+                }
+
+                // หากเข้าสู่ระบบแล้ว
+                document.getElementById('status').innerText = 'ขณะนี้พร้อมที่จะส่งข้อความแล้ว...';
+                handleParameters(); // Call function to handle URL parameters
+            } catch (error) {
+                console.error('Failed to initialize LIFF', error);
+                document.getElementById('status').innerText = 'Failed to initialize LIFF. Please try again.';
+            }
+        }
+
+        // Function to get URL parameters
+        function getUrlParameters() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                title: params.get('title') || '',  // ดึงค่า title ถ้าไม่มีให้เป็นค่าว่าง
+                param1: params.get('param1') || '', // ดึงค่า param1 ถ้าไม่มีให้เป็นค่าว่าง
+                param2: params.get('param2') || '', // ดึงค่า param2 ถ้าไม่มีให้เป็นค่าว่าง
+                param3: params.get('param3') || '', // ดึงค่า param3 ถ้าไม่มีให้เป็นค่าว่าง
+                param4: params.get('param4') || '', // ดึงค่า param4 ถ้าไม่มีให้เป็นค่าว่าง
+            };
+        }
+
+        // Function to handle parameters and send message
+        async function handleParameters() {
+            const { title, param1, param2, param3, param4 } = getUrlParameters();
+
+            // ตรวจสอบว่ามี title หรือไม่
+            if (!title) {
+                console.error('Missing required parameter: title');
+                alert('Missing required parameter: title');
+                return;
+            }
+
+            let message = '';
+
+            // ใช้ switch-case เพื่อกำหนดข้อความตาม title
+            switch (title) {
+                case 'n2':
+                    message = setMSG(title, param1, param2, param3, param4);
+                    try {
+                      await liff.shareTargetPicker([message]); // ส่ง Flex Message
+                      Swal.fire({
+                        position: "center",
+                        icon: "success",
+                        title: "ส่งผลทดสอบเรียบร้อย",
+                        showConfirmButton: true,
+                      }).then(() => {
+                        liff.closeWindow(); // ปิด LIFF หลังจากผู้ใช้กดปุ่มตกลง
+                      });
+                    } catch (error) {
+                      console.error("Error sending message:", error);
+                    }
+
+                    return; // หยุดการทำงานในกรณี Flex Message
+                case 'farewell':
+                    message = `Goodbye! ${param1}, ${param2}, ${param3}`;
+                    break;
+                case 'welcome':
+                    message = `Welcome ${param1} to ${param2}!`;
+                    break;
+                case 'thankyou':
+                    message = `Thank you, ${param1}, for ${param3}`;
+                    break;
+                default:
+                    message = `Default Message: Title: ${title}, Params: ${param1}, ${param2}, ${param3}, ${param4}`;
+            }
+
+            // ส่งข้อความธรรมดา
+            try {
+                await liff.sendMessages([
+                    {
+                        type: 'text',
+                        text: message
+                    }
+                ]);
+                Swal.fire({
+                  position: "center",
+                  icon: "success",
+                  title: "ส่งเรียบร้อย",
+                  showConfirmButton:true,
+                });
+                liff.closeWindow(); // ปิด LIFF หลังจากส่งข้อความสำเร็จ
+            } catch (error) {
+                console.error('Failed to send message', error);
+                alert('Failed to send message');
+            }
+        }
+
+        // Function to create Flex Message
+    // Function to create Flex Message
+    function setMSG(title, param1, param2, param3, param4) {
+        return {
+            type: "flex",
+            altText: "ผลการสอบ",
+            contents: {
+                type: "bubble",
+                body: {
+                    type: "box",
+                    layout: "vertical",
+                    contents: [
+                        {
+                            type: "text",
+                            text: `ผลการตะลุยโจทย์: ${param1}`,
+                            weight: "bold",
+                            size: "xl",
+                            align: "center",
+                            wrap: true
+                        },
+                        {
+                            type: "text",
+                            text: `จำนวนข้อที่ตอบถูก: ${param2}`,
+                            size: "md",
+                            margin: "md",
+                            color: "#00B900",
+                        },
+                        {
+                            type: "text",
+                            text: `จำนวนข้อที่ตอบผิด: ${param3}`,
+                            size: "md",
+                            margin: "sm",
+                            color: "#FF0000",
+                        },
+                        {
+                            type: "separator",
+                            margin: "md",
+                        },
+                        {
+                            type: "text",
+                            text: "ข้อที่ตอบผิด:",
+                            size: "md",
+                            margin: "md",
+                            color: "#FFA500",
+                        },
+                        {
+                            type: "text",
+                            text: param4 || "ไม่มีข้อผิด", // ใช้ param3 สำหรับข้อที่ผิด
+                            size: "sm",
+                            margin: "sm",
+                            wrap: true
+                        },
+                    ],
+                },
+            },
+        };
+    }
+
+        // Initialize LIFF on page load
+        initializeLiff();
+    </script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</body>
+</html>
